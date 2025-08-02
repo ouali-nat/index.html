@@ -1,0 +1,103 @@
+
+    <script>
+        // Configuration
+        const PASSWORDS = { main: "lsnb", secret: "Promo 7", admin: "4444" };
+        let files = JSON.parse(localStorage.getItem('lycee_files')) || [];
+
+        // Éléments DOM
+        const loginPage = document.getElementById('loginPage');
+        const mainPage = document.getElementById('mainPage');
+        const adminPage = document.getElementById('adminPage');
+        const loginForm = document.getElementById('loginForm');
+        const passwordInput = document.getElementById('passwordInput');
+        const errorMessage = document.getElementById('errorMessage');
+        const adminBtn = document.getElementById('adminBtn');
+        const logoutAdminBtn = document.getElementById('logoutAdminBtn');
+        const fileForm = document.getElementById('fileForm');
+
+        // Événements
+        loginForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const password = passwordInput.value.trim();
+            if(password === PASSWORDS.main) showPage('main');
+            else if(password === PASSWORDS.secret) showPage('secret');
+            else if(password === PASSWORDS.admin) showPage('admin');
+            else errorMessage.style.display = 'block';
+        });
+
+        adminBtn.addEventListener('click', () => {
+            const password = prompt("Mot de passe admin:");
+            if(password === PASSWORDS.admin) showPage('admin');
+            else alert("Accès refusé");
+        });
+
+        logoutAdminBtn.addEventListener('click', () => showPage('main'));
+
+        fileForm.addEventListener('submit', e => {
+            e.preventDefault();
+            const file = document.getElementById('fileInput').files[0];
+            const name = document.getElementById('fileName').value;
+            const isPublic = document.getElementById('fileVisibility').value === 'public';
+            
+            if(file && name) {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    files.push({
+                        id: Date.now(),
+                        name: name,
+                        size: (file.size / (1024*1024)).toFixed(1) + " MB",
+                        date: new Date().toLocaleDateString(),
+                        isPublic: isPublic,
+                        data: e.target.result.split(',')[1]
+                    });
+                    localStorage.setItem('lycee_files', JSON.stringify(files));
+                    alert("Fichier ajouté !");
+                    renderFiles();
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Fonctions
+        function showPage(type) {
+            loginPage.classList.add('hidden');
+            mainPage.classList.add('hidden');
+            adminPage.classList.add('hidden');
+            errorMessage.style.display = 'none';
+
+            if(type === 'admin') adminPage.classList.remove('hidden');
+            else {
+                mainPage.classList.remove('hidden');
+                renderFiles(type === 'secret');
+            }
+        }
+
+        function renderFiles(showSecret = false) {
+            const container = document.getElementById('filesGrid');
+            container.innerHTML = '';
+            
+            files.forEach(file => {
+                if(file.isPublic || showSecret) {
+                    container.innerHTML += `
+                        <div class="file-card">
+                            <h3>${file.name}</h3>
+                            <p>${file.size} • ${file.date}</p>
+                            <a href="data:application/pdf;base64,${file.data}" download="${file.name}.pdf" class="btn" style="display:block;text-align:center;margin-top:0.5rem;">
+                                <i class="fas fa-download"></i>
+                            </a>
+                        </div>
+                    `;
+                }
+            });
+        }
+
+        // Initialisation
+        document.addEventListener('DOMContentLoaded', () => {
+            if(sessionStorage.getItem('lycee_auth')) {
+                const auth = JSON.parse(sessionStorage.getItem('lycee_auth'));
+                showPage(auth.type);
+            }
+        });
+    </script>
+</body>
+</html>
